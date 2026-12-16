@@ -1968,8 +1968,11 @@ static void tick()
     }
 }
 
-/* Connect every hub set to auto-connect, after boot. */
-static std::vector<std::string>* s_autoCollect = nullptr;
+/* Connect every hub set to auto-connect, after boot. The walk only collects:
+ * storageForEach calls back under the storage lock, and a write waits on the
+ * storage task, which needs that lock to apply it. */
+struct AutoCollect { std::vector<std::string> on, off; };
+static AutoCollect* s_autoCollect = nullptr;
 static void autoLeaf(const char* key, const char* val)
 {
     if (!s_autoCollect || !key || !val) return;
@@ -1977,19 +1980,17 @@ static void autoLeaf(const char* key, const char* val)
     const char* dot = std::strchr(tail, '.');
     if (!dot) return;
     std::string hub(tail, dot - tail);
-    if (!std::strcmp(dot + 1, "auto")) {
-        if (std::atoi(val)) s_autoCollect->push_back(hub);
-        else hubStatus(hub, "idle", "Not connected");
-    }
+    if (!std::strcmp(dot + 1, "auto")) (std::atoi(val) ? s_autoCollect->on : s_autoCollect->off).push_back(hub);
 }
 
 static void autoConnect()
 {
-    std::vector<std::string> hubs;
+    AutoCollect hubs;
     s_autoCollect = &hubs;
     storageForEach("s.rrc.hubs.", autoLeaf);
     s_autoCollect = nullptr;
-    for (auto& h : hubs) slotOpen(h);
+    for (auto& h : hubs.off) hubStatus(h, "idle", "Not connected");
+    for (auto& h : hubs.on) slotOpen(h);
 }
 
 /* ─────────────── CLI ─────────────── */
@@ -2091,10 +2092,10 @@ static void cliRrc(const char* args)
         return h.substr(0, 32);
     };
     if (verb.empty()) {
-        storageForEach("s.rrc.hubs.", cliHubLeaf);
+        storageForEachUnlocked("s.rrc.hubs.", cliHubLeaf);
         return;
     }
-    if (verb == "heard") { storageForEach("rrc.heard.", cliHeardLeaf); return; }
+    if (verb == "heard") { storageForEachUnlocked("rrc.heard.", cliHeardLeaf); return; }
     if (verb == "connect") {
         std::string hub = hubArg(rest);
         storageSet("rrc.cmd.connect", (hub + (rest.empty() ? "" : "|" + rest)).c_str());
