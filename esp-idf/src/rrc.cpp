@@ -2046,17 +2046,19 @@ static void cliRrc(const char* args)
         return;
     }
     if (args && cliWantsHelp(args)) {
-        cliPrintf("rrc                              saved hubs and their rooms\n");
-        cliPrintf("rrc heard                        hubs heard announcing\n");
-        cliPrintf("rrc connect <hub> [lxmf<n>|node] connect (and remember who to chat as)\n");
-        cliPrintf("rrc disconnect <hub>\n");
-        cliPrintf("rrc forget <hub>                 the hub, its rooms and their logs\n");
-        cliPrintf("rrc join <hub> <room> [key]\n");
-        cliPrintf("rrc part <room>\n");
-        cliPrintf("rrc say <room> <text>            /me, /who, /list… work too\n");
-        cliPrintf("rrc log <room> [n]               the last n lines (default 20)\n");
-        cliPrintf("rrc who <room>\n");
-        cliPrintf("rrc notes <hub>                  hub notices and command replies\n");
+        cliPrintf("usage: rrc [<verb> [<args>]]\n");
+        cliPrintf("  <hub> is a 32- or 64-hex hash, spaces allowed\n");
+        cliPrintf("  (none)                       saved hubs and their rooms\n");
+        cliPrintf("  heard                        hubs heard announcing\n");
+        cliPrintf("  connect <hub> [lxmf<n>|node] connect (and remember who to chat as)\n");
+        cliPrintf("  disconnect <hub>             drop the connection\n");
+        cliPrintf("  forget <hub>                 the hub, its rooms and their logs\n");
+        cliPrintf("  join <hub> <room> [<key>]    join a room, with its key\n");
+        cliPrintf("  part <room>                  leave a room\n");
+        cliPrintf("  say <room> <text>            /me, /who, /list... work too\n");
+        cliPrintf("  log <room> [<n>]             the last n lines (default 20)\n");
+        cliPrintf("  who <room>                   the room's roster\n");
+        cliPrintf("  notes <hub>                  hub notices and command replies\n");
         return;
     }
     std::string a = args ? trim(args) : "";
